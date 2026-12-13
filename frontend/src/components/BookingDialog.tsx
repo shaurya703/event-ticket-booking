@@ -94,7 +94,7 @@ export function BookingDialog({ event, onClose, onBooked }: BookingDialogProps) 
               onChange={(changeEvent) => change(changeEvent.target.value)}
               aria-invalid={fieldError ? true : undefined}
               aria-describedby="booking-tickets-help"
-              className="w-20 rounded-md border border-stone-300 px-3 py-2 text-center text-sm aria-invalid:border-red-600"
+              className="h-10 w-20 rounded-md border border-stone-300 px-3 text-center text-sm aria-invalid:border-red-600"
             />
             <Button
               variant="secondary"

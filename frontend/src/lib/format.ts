@@ -16,6 +16,9 @@ export function formatPrice(amount: number): string {
   }).format(amount);
 }
 
+/** A whole number with thousands separators, e.g. "2,400". */
+export const formatCount = (count: number): string => wholeNumber.format(count);
+
 export function seatsLabel(seats: number): string {
   if (seats === 0) return "Sold out";
   return `${wholeNumber.format(seats)} ${seats === 1 ? "seat" : "seats"} left`;

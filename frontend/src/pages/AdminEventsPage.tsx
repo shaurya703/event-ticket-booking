@@ -6,7 +6,7 @@ import { EventFormDialog } from "../components/EventFormDialog";
 import { useAsyncData } from "../hooks/useAsyncData";
 import { useNow } from "../hooks/useNow";
 import { availabilityOf } from "../lib/availability";
-import { capitalise, formatDateTime, formatPrice } from "../lib/format";
+import { capitalise, formatCount, formatDateTime, formatPrice } from "../lib/format";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "../ui/States";
@@ -89,7 +89,9 @@ export function AdminEventsPage() {
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       {formatPrice(event.ticketPrice)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{event.seatsAvailable}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {formatCount(event.seatsAvailable)}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <Button

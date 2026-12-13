@@ -5,7 +5,6 @@ import { type PublicUser, toPublicUser } from "../users/user";
 import type { UserRepository } from "../users/userRepository";
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       /** Set by `authenticate` once the bearer token has been verified. */
