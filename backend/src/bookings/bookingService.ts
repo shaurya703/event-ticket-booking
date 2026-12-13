@@ -1,6 +1,6 @@
 import type { Clock } from "../clock";
 import type { TransactionRunner } from "../db/transaction";
-import { ConflictError, NotFoundError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import type { EventRecord } from "../events/event";
 import type { EventRepository } from "../events/eventRepository";
 import type { BookingWithEvent } from "./booking";
@@ -57,6 +57,51 @@ export class BookingService {
       return {
         ...booking,
         event: { ...event, seatsAvailable: event.seatsAvailable - tickets },
+      };
+    });
+  }
+
+  /**
+   * Cancels a booking on behalf of `userId` and returns its tickets to the
+   * event. Only the user who made the booking may cancel it, only before
+   * the event starts, and only once.
+   */
+  cancel(userId: number, bookingId: number): BookingWithEvent {
+    return this.inTransaction(() => {
+      const booking = this.bookings.findById(bookingId);
+      if (!booking) {
+        throw new NotFoundError("This booking does not exist.", "BOOKING_NOT_FOUND");
+      }
+      if (booking.userId !== userId) {
+        throw new ForbiddenError(
+          "Only the user who made a booking can cancel it.",
+          "NOT_YOUR_BOOKING",
+        );
+      }
+
+      const alreadyCancelled = () =>
+        new ConflictError("BOOKING_ALREADY_CANCELLED", "This booking has already been cancelled.");
+      if (booking.status === "cancelled") throw alreadyCancelled();
+
+      const now = this.clock().toISOString();
+      if (booking.event.startsAt <= now) {
+        throw new ConflictError(
+          "EVENT_ALREADY_STARTED",
+          "This event has already started, so the booking can no longer be cancelled.",
+        );
+      }
+      // The conditional update is the real guard: it cannot succeed twice.
+      if (!this.bookings.markCancelled(bookingId, now)) throw alreadyCancelled();
+
+      this.events.addSeats(booking.eventId, booking.tickets);
+      return {
+        ...booking,
+        status: "cancelled",
+        cancelledAt: now,
+        event: {
+          ...booking.event,
+          seatsAvailable: booking.event.seatsAvailable + booking.tickets,
+        },
       };
     });
   }

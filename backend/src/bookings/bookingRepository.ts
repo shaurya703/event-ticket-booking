@@ -72,6 +72,28 @@ export class BookingRepository {
     return { ...booking, id: Number(lastInsertRowid) };
   }
 
+  findById(id: number): BookingWithEvent | undefined {
+    const row = this.db.prepare(`${SELECT_WITH_EVENT} WHERE b.id = ?`).get(id) as
+      | BookingWithEventRow
+      | undefined;
+    return row && toBookingWithEvent(row);
+  }
+
+  /**
+   * Marks a confirmed booking as cancelled. Returns false if it was not
+   * confirmed any more, which makes a double cancellation impossible even
+   * if two requests race.
+   */
+  markCancelled(id: number, cancelledAt: string): boolean {
+    const { changes } = this.db
+      .prepare(
+        `UPDATE bookings SET status = 'cancelled', cancelled_at = @cancelledAt
+          WHERE id = @id AND status = 'confirmed'`,
+      )
+      .run({ id, cancelledAt });
+    return changes === 1;
+  }
+
   /** A user's bookings with their events, most recent first. */
   listByUser(userId: number): BookingWithEvent[] {
     const rows = this.db
