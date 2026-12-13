@@ -1,7 +1,8 @@
 import type { Clock } from "../clock";
-import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { ConflictError, ValidationError } from "../errors";
 import type { EventRecord } from "./event";
 import type { EventRepository } from "./eventRepository";
+import { findEventOrThrow } from "./findEventOrThrow";
 import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from "./eventSchemas";
 
 /** Converts a decimal price from the API into integer minor units. */
@@ -46,7 +47,7 @@ export class EventService {
   }
 
   update(id: number, input: UpdateEventInput): EventRecord {
-    const existing = this.getById(id);
+    const existing = findEventOrThrow(this.events, id);
     this.assertCodeIsFree(input.code, id);
 
     const { ticketPrice, seatsAvailable, ...details } = input;
@@ -62,9 +63,9 @@ export class EventService {
 
   /** Puts `seats` more seats on sale and returns the updated event. */
   addSeats(id: number, seats: number): EventRecord {
-    this.getById(id);
+    findEventOrThrow(this.events, id);
     this.events.addSeats(id, seats);
-    return this.getById(id);
+    return findEventOrThrow(this.events, id);
   }
 
   /**
@@ -73,7 +74,7 @@ export class EventService {
    * those bookings lapse first.
    */
   delete(id: number): void {
-    this.getById(id);
+    findEventOrThrow(this.events, id);
     if (this.events.hasConfirmedBookings(id)) {
       throw new ConflictError(
         "EVENT_HAS_BOOKINGS",
@@ -81,13 +82,6 @@ export class EventService {
       );
     }
     this.events.delete(id);
-  }
-
-  /** Returns the event or throws the API's standard "no such event" error. */
-  getById(id: number): EventRecord {
-    const event = this.events.findById(id);
-    if (!event) throw new NotFoundError("This event does not exist.", "EVENT_NOT_FOUND");
-    return event;
   }
 
   /** Throws if any event other than `exceptEventId` already uses `code`. */

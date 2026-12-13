@@ -1,8 +1,8 @@
 import type { Clock } from "../clock";
 import type { TransactionRunner } from "../db/transaction";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
-import type { EventRecord } from "../events/event";
 import type { EventRepository } from "../events/eventRepository";
+import { findEventOrThrow } from "../events/findEventOrThrow";
 import type { BookingWithEvent } from "./booking";
 import type { BookingRepository } from "./bookingRepository";
 
@@ -31,7 +31,7 @@ export class BookingService {
    */
   book(userId: number, eventId: number, tickets: number): BookingWithEvent {
     return this.inTransaction(() => {
-      const event = this.findEvent(eventId);
+      const event = findEventOrThrow(this.events, eventId);
       const now = this.clock().toISOString();
 
       if (event.startsAt <= now) {
@@ -109,11 +109,5 @@ export class BookingService {
   /** Every booking the user has made, confirmed or cancelled, most recent first. */
   listForUser(userId: number): BookingWithEvent[] {
     return this.bookings.listByUser(userId);
-  }
-
-  private findEvent(eventId: number): EventRecord {
-    const event = this.events.findById(eventId);
-    if (!event) throw new NotFoundError("This event does not exist.", "EVENT_NOT_FOUND");
-    return event;
   }
 }
