@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 import { type FieldIssue, ValidationError } from "./errors";
 
 /**
@@ -19,3 +19,11 @@ export function validate<Output>(schema: z.ZodType<Output>, input: unknown): Out
   }
   throw new ValidationError("Some of the submitted values are invalid.", details);
 }
+
+/** Route parameters of `/:id` routes: a positive whole number. */
+export const idParamsSchema = z.object({
+  id: z.coerce
+    .number({ error: "The id must be a positive whole number." })
+    .int("The id must be a positive whole number.")
+    .positive("The id must be a positive whole number."),
+});

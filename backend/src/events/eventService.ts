@@ -1,8 +1,8 @@
 import type { Clock } from "../clock";
-import { ConflictError, ValidationError } from "../errors";
+import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import type { EventRecord } from "./event";
 import type { EventRepository } from "./eventRepository";
-import type { CreateEventInput, SearchEventsInput } from "./eventSchemas";
+import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from "./eventSchemas";
 
 /** Converts a decimal price from the API into integer minor units. */
 const toCents = (amount: number): number => Math.round(amount * 100);
@@ -45,8 +45,32 @@ export class EventService {
     return this.events.create({ ...details, ticketPriceCents: toCents(ticketPrice) }, now);
   }
 
-  private assertCodeIsFree(code: string): void {
-    if (this.events.findByCode(code)) {
+  update(id: number, input: UpdateEventInput): EventRecord {
+    const existing = this.getById(id);
+    this.assertCodeIsFree(input.code, id);
+
+    const { ticketPrice, seatsAvailable, ...details } = input;
+    const updated: EventRecord = {
+      ...existing,
+      ...details,
+      ticketPriceCents: toCents(ticketPrice),
+      seatsAvailable: seatsAvailable ?? existing.seatsAvailable,
+    };
+    this.events.update(updated, this.clock().toISOString());
+    return updated;
+  }
+
+  /** Returns the event or throws the API's standard "no such event" error. */
+  getById(id: number): EventRecord {
+    const event = this.events.findById(id);
+    if (!event) throw new NotFoundError("This event does not exist.", "EVENT_NOT_FOUND");
+    return event;
+  }
+
+  /** Throws if any event other than `exceptEventId` already uses `code`. */
+  private assertCodeIsFree(code: string, exceptEventId?: number): void {
+    const holder = this.events.findByCode(code);
+    if (holder && holder.id !== exceptEventId) {
       throw new ConflictError(
         "EVENT_CODE_TAKEN",
         `Another event already uses the code "${code}".`,

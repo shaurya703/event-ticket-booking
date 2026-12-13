@@ -62,6 +62,26 @@ export class EventRepository {
     return { ...event, id: Number(lastInsertRowid) };
   }
 
+  findById(id: number): EventRecord | undefined {
+    const row = this.db.prepare("SELECT * FROM events WHERE id = ?").get(id) as
+      | EventRow
+      | undefined;
+    return row && toEvent(row);
+  }
+
+  /** Overwrites the stored event with `event`, matched by id. */
+  update(event: EventRecord, now: string): void {
+    this.db
+      .prepare(
+        `UPDATE events
+            SET code = @code, name = @name, venue = @venue, category = @category,
+                starts_at = @startsAt, ticket_price_cents = @ticketPriceCents,
+                seats_available = @seatsAvailable, updated_at = @now
+          WHERE id = @id`,
+      )
+      .run({ ...event, now });
+  }
+
   /** Looks an event up by code, ignoring case (the column is NOCASE). */
   findByCode(code: string): EventRecord | undefined {
     const row = this.db.prepare("SELECT * FROM events WHERE code = ?").get(code) as

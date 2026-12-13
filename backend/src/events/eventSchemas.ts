@@ -67,6 +67,16 @@ export const createEventSchema = z.object({
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
+/**
+ * An update replaces every detail of the event. Seats are optional because
+ * they normally change through bookings and the add-seats endpoint.
+ */
+export const updateEventSchema = createEventSchema.extend({
+  seatsAvailable: seatCount.optional(),
+});
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
 /** Query-string values arrive as text; an empty value means "no filter". */
 const blankToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
