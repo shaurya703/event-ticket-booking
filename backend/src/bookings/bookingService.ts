@@ -61,6 +61,11 @@ export class BookingService {
     });
   }
 
+  /** Every booking the user has made, confirmed or cancelled, most recent first. */
+  listForUser(userId: number): BookingWithEvent[] {
+    return this.bookings.listByUser(userId);
+  }
+
   private findEvent(eventId: number): EventRecord {
     const event = this.events.findById(eventId);
     if (!event) throw new NotFoundError("This event does not exist.", "EVENT_NOT_FOUND");

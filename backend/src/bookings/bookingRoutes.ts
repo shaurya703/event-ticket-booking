@@ -18,3 +18,14 @@ export function createEventBookingRouter(bookings: BookingService): Router {
 
   return router;
 }
+
+/** Routes under /api/bookings: a user's own bookings. */
+export function createBookingRouter(bookings: BookingService): Router {
+  const router = Router();
+
+  router.get("/me", (req, res) => {
+    res.json(bookings.listForUser(currentUser(req).id).map(toBookingDto));
+  });
+
+  return router;
+}

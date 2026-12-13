@@ -5,7 +5,7 @@ import { AuthService } from "./auth/authService";
 import { createBcryptHasher } from "./auth/passwordHasher";
 import { createJwtTokenService } from "./auth/tokenService";
 import { BookingRepository } from "./bookings/bookingRepository";
-import { createEventBookingRouter } from "./bookings/bookingRoutes";
+import { createBookingRouter, createEventBookingRouter } from "./bookings/bookingRoutes";
 import { BookingService } from "./bookings/bookingService";
 import type { Clock } from "./clock";
 import type { AppConfig } from "./config";
@@ -63,6 +63,8 @@ export function createApp({ db, clock, config }: AppDependencies): Express {
     createEventRouter(eventService),
     createEventBookingRouter(bookingService),
   );
+
+  app.use("/api/bookings", requireAuth, createBookingRouter(bookingService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
