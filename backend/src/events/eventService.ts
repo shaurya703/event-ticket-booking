@@ -14,8 +14,9 @@ export class EventService {
     private readonly clock: Clock,
   ) {}
 
-  list(): EventRecord[] {
-    return this.events.list();
+  /** Events that have not started yet, soonest first. */
+  listUpcoming(): EventRecord[] {
+    return this.events.listStartingAfter(this.clock().toISOString());
   }
 
   create(input: CreateEventInput): EventRecord {

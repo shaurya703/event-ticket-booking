@@ -49,8 +49,11 @@ export class EventRepository {
     return row && toEvent(row);
   }
 
-  list(): EventRecord[] {
-    const rows = this.db.prepare("SELECT * FROM events ORDER BY starts_at, id").all();
+  /** Events starting strictly after `instant`, soonest first. */
+  listStartingAfter(instant: string): EventRecord[] {
+    const rows = this.db
+      .prepare("SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at, id")
+      .all(instant);
     return (rows as EventRow[]).map(toEvent);
   }
 }

@@ -10,7 +10,7 @@ export function createEventRouter(events: EventService): Router {
   const router = Router();
 
   router.get("/", (_req, res) => {
-    res.json(events.list().map(toEventDto));
+    res.json(events.listUpcoming().map(toEventDto));
   });
 
   router.post("/", requireAdmin, (req, res) => {
