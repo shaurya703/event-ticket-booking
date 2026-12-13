@@ -7,6 +7,9 @@ import { createJwtTokenService } from "./auth/tokenService";
 import type { Clock } from "./clock";
 import type { AppConfig } from "./config";
 import type { Db } from "./db/database";
+import { EventRepository } from "./events/eventRepository";
+import { createEventRouter } from "./events/eventRoutes";
+import { authenticate } from "./middleware/authenticate";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { UserRepository } from "./users/userRepository";
 
@@ -30,6 +33,9 @@ export function createApp({ db, clock, config }: AppDependencies): Express {
     clock,
   );
 
+  const events = new EventRepository(db);
+  const requireAuth = authenticate(tokens, users);
+
   const app = express();
   app.use(cors({ origin: config.corsOrigin }));
   app.use(express.json());
@@ -39,6 +45,7 @@ export function createApp({ db, clock, config }: AppDependencies): Express {
   });
 
   app.use("/api/auth", createAuthRouter(authService));
+  app.use("/api/events", requireAuth, createEventRouter(events));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
