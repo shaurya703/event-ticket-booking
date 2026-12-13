@@ -66,3 +66,63 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+/** Query-string values arrive as text; an empty value means "no filter". */
+const blankToUndefined = (value: unknown): unknown =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const optionalFilter = <Schema extends z.ZodType>(schema: Schema) =>
+  z.preprocess(blankToUndefined, schema.optional());
+
+const searchText = z.string().trim().max(150, "Search text must be at most 150 characters.");
+
+const searchDate = z
+  .string()
+  .pipe(
+    z.iso.datetime({
+      offset: true,
+      error: "Use an ISO-8601 date and time with a time zone, e.g. 2030-07-01T00:00:00Z.",
+    }),
+  )
+  .transform((value) => new Date(value).toISOString());
+
+const searchPrice = z.coerce
+  .number({ error: "Price must be a number." })
+  .min(0, "Price cannot be negative.");
+
+export const searchEventsSchema = z
+  .object({
+    name: optionalFilter(searchText),
+    venue: optionalFilter(searchText),
+    category: optionalFilter(
+      z.enum(EVENT_CATEGORIES, {
+        error: `Category must be one of: ${EVENT_CATEGORIES.join(", ")}.`,
+      }),
+    ),
+    dateFrom: optionalFilter(searchDate),
+    dateTo: optionalFilter(searchDate),
+    minPrice: optionalFilter(searchPrice),
+    maxPrice: optionalFilter(searchPrice),
+  })
+  .superRefine((filters, context) => {
+    if (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) {
+      context.addIssue({
+        code: "custom",
+        path: ["dateTo"],
+        message: "The end of the date range must not be before its start.",
+      });
+    }
+    if (
+      filters.minPrice !== undefined &&
+      filters.maxPrice !== undefined &&
+      filters.minPrice > filters.maxPrice
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["maxPrice"],
+        message: "The maximum price must not be below the minimum price.",
+      });
+    }
+  });
+
+export type SearchEventsInput = z.infer<typeof searchEventsSchema>;

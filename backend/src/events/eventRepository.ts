@@ -25,6 +25,25 @@ const toEvent = (row: EventRow): EventRecord => ({
 
 export type NewEvent = Omit<EventRecord, "id">;
 
+/** Filters for `EventRepository.search`. Every filter is optional; all given must match. */
+export interface EventSearchCriteria {
+  /** Text contained in the name, ignoring case. */
+  name?: string;
+  /** Text contained in the venue, ignoring case. */
+  venue?: string;
+  category?: EventCategory;
+  /** Earliest start, inclusive. */
+  startsFrom?: string;
+  /** Latest start, inclusive. */
+  startsTo?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+}
+
+/** Escapes LIKE wildcards so user text is matched literally. */
+const containsPattern = (text: string): string =>
+  `%${text.replace(/[\\%_]/g, (wildcard) => `\\${wildcard}`)}%`;
+
 /** All SQL that touches the `events` table lives here. */
 export class EventRepository {
   constructor(private readonly db: Db) {}
@@ -47,6 +66,31 @@ export class EventRepository {
       | EventRow
       | undefined;
     return row && toEvent(row);
+  }
+
+  /** Events matching every given filter, soonest first. */
+  search(criteria: EventSearchCriteria): EventRecord[] {
+    const conditions: string[] = [];
+    const parameters: Array<string | number> = [];
+    const where = (condition: string, value: string | number | undefined) => {
+      if (value === undefined) return;
+      conditions.push(condition);
+      parameters.push(value);
+    };
+
+    where("name LIKE ? ESCAPE '\\'", criteria.name ? containsPattern(criteria.name) : undefined);
+    where("venue LIKE ? ESCAPE '\\'", criteria.venue ? containsPattern(criteria.venue) : undefined);
+    where("category = ?", criteria.category);
+    where("starts_at >= ?", criteria.startsFrom);
+    where("starts_at <= ?", criteria.startsTo);
+    where("ticket_price_cents >= ?", criteria.minPriceCents);
+    where("ticket_price_cents <= ?", criteria.maxPriceCents);
+
+    const filter = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    const rows = this.db
+      .prepare(`SELECT * FROM events ${filter} ORDER BY starts_at, id`)
+      .all(...parameters);
+    return (rows as EventRow[]).map(toEvent);
   }
 
   /** Events starting strictly after `instant`, soonest first. */

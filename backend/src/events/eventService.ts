@@ -2,7 +2,7 @@ import type { Clock } from "../clock";
 import { ConflictError, ValidationError } from "../errors";
 import type { EventRecord } from "./event";
 import type { EventRepository } from "./eventRepository";
-import type { CreateEventInput } from "./eventSchemas";
+import type { CreateEventInput, SearchEventsInput } from "./eventSchemas";
 
 /** Converts a decimal price from the API into integer minor units. */
 const toCents = (amount: number): number => Math.round(amount * 100);
@@ -17,6 +17,19 @@ export class EventService {
   /** Events that have not started yet, soonest first. */
   listUpcoming(): EventRecord[] {
     return this.events.listStartingAfter(this.clock().toISOString());
+  }
+
+  /** Searches all events, past and upcoming, by any combination of filters. */
+  search(filters: SearchEventsInput): EventRecord[] {
+    return this.events.search({
+      name: filters.name,
+      venue: filters.venue,
+      category: filters.category,
+      startsFrom: filters.dateFrom,
+      startsTo: filters.dateTo,
+      minPriceCents: filters.minPrice === undefined ? undefined : toCents(filters.minPrice),
+      maxPriceCents: filters.maxPrice === undefined ? undefined : toCents(filters.maxPrice),
+    });
   }
 
   create(input: CreateEventInput): EventRecord {
