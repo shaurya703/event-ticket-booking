@@ -9,6 +9,7 @@ import type { AppConfig } from "./config";
 import type { Db } from "./db/database";
 import { EventRepository } from "./events/eventRepository";
 import { createEventRouter } from "./events/eventRoutes";
+import { EventService } from "./events/eventService";
 import { authenticate } from "./middleware/authenticate";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { UserRepository } from "./users/userRepository";
@@ -33,7 +34,7 @@ export function createApp({ db, clock, config }: AppDependencies): Express {
     clock,
   );
 
-  const events = new EventRepository(db);
+  const eventService = new EventService(new EventRepository(db), clock);
   const requireAuth = authenticate(tokens, users);
 
   const app = express();
@@ -45,7 +46,7 @@ export function createApp({ db, clock, config }: AppDependencies): Express {
   });
 
   app.use("/api/auth", createAuthRouter(authService));
-  app.use("/api/events", requireAuth, createEventRouter(events));
+  app.use("/api/events", requireAuth, createEventRouter(eventService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

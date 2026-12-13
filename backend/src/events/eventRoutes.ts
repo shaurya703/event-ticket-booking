@@ -1,12 +1,21 @@
 import { Router } from "express";
+import { requireAdmin } from "../middleware/authenticate";
+import { validate } from "../validation";
 import { toEventDto } from "./event";
-import type { EventRepository } from "./eventRepository";
+import { createEventSchema } from "./eventSchemas";
+import type { EventService } from "./eventService";
 
-export function createEventRouter(events: EventRepository): Router {
+/** Routes under /api/events. Every route already requires authentication. */
+export function createEventRouter(events: EventService): Router {
   const router = Router();
 
   router.get("/", (_req, res) => {
     res.json(events.list().map(toEventDto));
+  });
+
+  router.post("/", requireAdmin, (req, res) => {
+    const input = validate(createEventSchema, req.body);
+    res.status(201).json(toEventDto(events.create(input)));
   });
 
   return router;
