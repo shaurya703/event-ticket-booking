@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. The look is deliberately quiet: warm paper background, ink
+ * text, one accent colour (deep teal) reserved for the primary action, and
+ * a serif used only for titles and event names.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --color-paper: #f7f5f0;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-stone-900 antialiased;
+  }
+
+  /* One visible, consistent focus ring for keyboard users. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-teal-700;
+  }
+}
