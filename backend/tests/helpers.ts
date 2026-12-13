@@ -79,3 +79,42 @@ export async function registerAdmin(ctx: TestContext): Promise<Session> {
 
 /** `Authorization` header value for a session. */
 export const bearer = (session: Pick<Session, "token">): string => `Bearer ${session.token}`;
+
+export interface EventBody {
+  id: number;
+  code: string;
+  name: string;
+  venue: string;
+  category: string;
+  startsAt: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+/** A valid event payload starting one month after NOW. Override what a test cares about. */
+export const eventPayload = (overrides: Record<string, unknown> = {}) => ({
+  code: "ROCK-001",
+  name: "Monsoon Rock Night",
+  venue: "Phoenix Arena, Mumbai",
+  category: "concert",
+  startsAt: "2030-07-01T18:30:00.000Z",
+  ticketPrice: 1499.5,
+  seatsAvailable: 100,
+  ...overrides,
+});
+
+/** Creates an event through the API as the given admin. */
+export async function createEvent(
+  ctx: TestContext,
+  admin: Session,
+  overrides: Record<string, unknown> = {},
+): Promise<EventBody> {
+  const response = await request(ctx.app)
+    .post("/api/events")
+    .set("Authorization", bearer(admin))
+    .send(eventPayload(overrides));
+  if (response.status !== 201) {
+    throw new Error(`Could not create test event: ${JSON.stringify(response.body)}`);
+  }
+  return response.body as EventBody;
+}
