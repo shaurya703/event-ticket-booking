@@ -60,6 +60,11 @@ export class EventService {
     return updated;
   }
 
+  delete(id: number): void {
+    this.getById(id);
+    this.events.delete(id);
+  }
+
   /** Returns the event or throws the API's standard "no such event" error. */
   getById(id: number): EventRecord {
     const event = this.events.findById(id);

@@ -82,6 +82,10 @@ export class EventRepository {
       .run({ ...event, now });
   }
 
+  delete(id: number): void {
+    this.db.prepare("DELETE FROM events WHERE id = ?").run(id);
+  }
+
   /** Looks an event up by code, ignoring case (the column is NOCASE). */
   findByCode(code: string): EventRecord | undefined {
     const row = this.db.prepare("SELECT * FROM events WHERE code = ?").get(code) as
