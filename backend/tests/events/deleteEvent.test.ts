@@ -2,6 +2,8 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   bearer,
+  bookTickets,
+  countBookings,
   createEvent,
   createTestContext,
   type EventBody,
@@ -70,5 +72,46 @@ describe("DELETE /api/events/:id", () => {
 
     expect(response.status).toBe(403);
     expect(countEvents()).toBe(1);
+  });
+});
+
+describe("DELETE /api/events/:id when the event has bookings", () => {
+  let ctx: TestContext;
+  let admin: Session;
+  let user: Session;
+  let event: EventBody;
+  const deleteEvent = (id: number) =>
+    request(ctx.app).delete(`/api/events/${id}`).set("Authorization", bearer(admin));
+
+  beforeEach(async () => {
+    ctx = createTestContext();
+    admin = await registerAdmin(ctx);
+    user = await registerUser(ctx);
+    event = await createEvent(ctx, admin);
+  });
+
+  it("refuses to delete an event that has confirmed bookings", async () => {
+    await bookTickets(ctx, user, event.id, { tickets: 2 });
+
+    const response = await deleteEvent(event.id);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error).toEqual({
+      code: "EVENT_HAS_BOOKINGS",
+      message: "This event has confirmed bookings and cannot be deleted.",
+    });
+    expect(countBookings(ctx)).toBe(1);
+  });
+
+  it("deletes an event whose bookings were all cancelled", async () => {
+    const booking = await bookTickets(ctx, user, event.id, { tickets: 2 });
+    await request(ctx.app)
+      .post(`/api/bookings/${booking.body.id}/cancel`)
+      .set("Authorization", bearer(user));
+
+    const response = await deleteEvent(event.id);
+
+    expect(response.status).toBe(204);
+    expect(countBookings(ctx)).toBe(0);
   });
 });
