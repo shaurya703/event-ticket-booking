@@ -8,7 +8,8 @@ const jsonResponse = (status: number, body?: unknown): Response =>
     headers: { "Content-Type": "application/json" },
   });
 
-function setup(response: Response | Error, token: string | undefined = "token-123") {
+function setup(response: Response | Error, { signedIn = true } = {}) {
+  const token = signedIn ? "token-123" : undefined;
   const fetchMock = vi.fn<(...args: FetchArgs) => Promise<Response>>(() =>
     response instanceof Error ? Promise.reject(response) : Promise.resolve(response),
   );
@@ -37,7 +38,9 @@ describe("createApi", () => {
   });
 
   it("sends no Authorization header when signed out", async () => {
-    const { api, lastCall } = setup(jsonResponse(200, { user: {}, token: "t" }), undefined);
+    const { api, lastCall } = setup(jsonResponse(200, { user: {}, token: "t" }), {
+      signedIn: false,
+    });
 
     await api.login({ email: "asha@example.com", password: "secret-password" });
 
