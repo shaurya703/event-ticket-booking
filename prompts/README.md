@@ -25,6 +25,7 @@ The history is not summarised, edited or reordered. As the brief allows, persona
 - my home directory and account name are replaced with `<user>`;
 - email addresses are replaced with `<redacted-email>` (test addresses such as `asha@example.com` are kept);
 - the index of my private notes about unrelated projects, which Claude Code attaches to every session, is replaced with marker lines;
-- the names of a few unrelated private projects mentioned in those notes are replaced with `<redacted>`.
+- the names of a few unrelated private projects mentioned in those notes are replaced with `<redacted>`;
+- the output of one command that listed the unrelated folders next to this project is replaced with `<redacted>`.
 
 The output has exactly one record for every record in the original, in the same order.

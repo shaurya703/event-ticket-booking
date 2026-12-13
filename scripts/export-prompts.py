@@ -7,7 +7,7 @@ file without changing the conversation, applying only the redactions the
 assessment brief allows: personal information and local file paths.
 
     python3 scripts/export-prompts.py <session.jsonl> prompts/<name>.jsonl \\
-        [--redact-term TERM ...]
+        [--redact-term TERM ...] [--redact-regex PATTERN ...]
 
 What is redacted, in every string of every record:
   * the home directory and the account name inside it  -> <user>
@@ -15,6 +15,8 @@ What is redacted, in every string of every record:
   * the index of the user's private cross-project notes -> a marker saying so
   * any term given with --redact-term (names of unrelated private projects)
                                                         -> <redacted>
+  * any text matching a --redact-regex pattern (for example the output of a
+    command that listed unrelated local folders)        -> <redacted>
 
 Nothing is summarised, reordered or removed: the output has one record per
 input record, in the same order.
@@ -69,6 +71,10 @@ def main() -> None:
     while "--redact-term" in arguments:
         position = arguments.index("--redact-term")
         terms.append(re.compile(re.escape(arguments[position + 1]), re.IGNORECASE))
+        del arguments[position : position + 2]
+    while "--redact-regex" in arguments:
+        position = arguments.index("--redact-regex")
+        terms.append(re.compile(arguments[position + 1], re.DOTALL))
         del arguments[position : position + 2]
     if len(arguments) != 2:
         sys.exit(__doc__)
