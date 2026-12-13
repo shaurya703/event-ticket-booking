@@ -67,8 +67,19 @@ export class EventService {
     return this.getById(id);
   }
 
+  /**
+   * Deletes an event. Events with confirmed bookings are protected, since
+   * deleting them would erase customers' booking records; cancel or let
+   * those bookings lapse first.
+   */
   delete(id: number): void {
     this.getById(id);
+    if (this.events.hasConfirmedBookings(id)) {
+      throw new ConflictError(
+        "EVENT_HAS_BOOKINGS",
+        "This event has confirmed bookings and cannot be deleted.",
+      );
+    }
     this.events.delete(id);
   }
 

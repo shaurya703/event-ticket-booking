@@ -104,6 +104,14 @@ export class EventRepository {
       .run(count, id);
   }
 
+  hasConfirmedBookings(id: number): boolean {
+    const row = this.db
+      .prepare("SELECT 1 FROM bookings WHERE event_id = ? AND status = 'confirmed' LIMIT 1")
+      .get(id);
+    return row !== undefined;
+  }
+
+  /** Deletes the event; its (cancelled) bookings go with it via ON DELETE CASCADE. */
   delete(id: number): void {
     this.db.prepare("DELETE FROM events WHERE id = ?").run(id);
   }
