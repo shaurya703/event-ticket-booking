@@ -4,7 +4,7 @@ A full-stack application for browsing events and booking tickets, built test-fir
 
 - **Backend:** a REST API in Node.js and TypeScript (Express 5) with a file-backed SQLite database and JWT authentication.
 - **Frontend:** a single-page app in React 19 and Tailwind CSS 4, built with Vite.
-- **Tests:** 252 automated tests (159 backend, 93 frontend), written before the code they cover. See the [test report](docs/test-report.md).
+- **Tests:** 252 automated tests (159 backend, 93 frontend), written test-first. See the [test report](docs/test-report.md).
 
 ![Upcoming events page](docs/screenshots/02-events.png)
 
@@ -274,6 +274,8 @@ refactor: share the event lookup between services
 ```
 
 Run `git log --oneline` to see the whole sequence.
+
+Two small groups of tests were added after the code they cover and say so in their commit messages: the unit tests proving that a booking or cancellation rolls back when a later step fails, and the test for the generic 500 response.
 
 ## Screenshots
 
