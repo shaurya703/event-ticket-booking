@@ -9,3 +9,7 @@ coverage/
 *.db-shm
 .DS_Store
 *.log
+
+# Claude Code local state (worktrees, settings)
+.claude/
+.playwright-mcp/
