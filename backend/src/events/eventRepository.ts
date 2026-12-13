@@ -32,6 +32,8 @@ export interface EventSearchCriteria {
   /** Text contained in the venue, ignoring case. */
   venue?: string;
   category?: EventCategory;
+  /** Only events starting strictly after this instant. */
+  startsAfter?: string;
   /** Earliest start, inclusive. */
   startsFrom?: string;
   /** Latest start, inclusive. */
@@ -81,6 +83,7 @@ export class EventRepository {
     where("name LIKE ? ESCAPE '\\'", criteria.name ? containsPattern(criteria.name) : undefined);
     where("venue LIKE ? ESCAPE '\\'", criteria.venue ? containsPattern(criteria.venue) : undefined);
     where("category = ?", criteria.category);
+    where("starts_at > ?", criteria.startsAfter);
     where("starts_at >= ?", criteria.startsFrom);
     where("starts_at <= ?", criteria.startsTo);
     where("ticket_price_cents >= ?", criteria.minPriceCents);
@@ -90,14 +93,6 @@ export class EventRepository {
     const rows = this.db
       .prepare(`SELECT * FROM events ${filter} ORDER BY starts_at, id`)
       .all(...parameters);
-    return (rows as EventRow[]).map(toEvent);
-  }
-
-  /** Events starting strictly after `instant`, soonest first. */
-  listStartingAfter(instant: string): EventRecord[] {
-    const rows = this.db
-      .prepare("SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at, id")
-      .all(instant);
     return (rows as EventRow[]).map(toEvent);
   }
 }

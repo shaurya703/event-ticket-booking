@@ -16,7 +16,7 @@ export class EventService {
 
   /** Events that have not started yet, soonest first. */
   listUpcoming(): EventRecord[] {
-    return this.events.listStartingAfter(this.clock().toISOString());
+    return this.events.search({ startsAfter: this.clock().toISOString() });
   }
 
   /** Searches all events, past and upcoming, by any combination of filters. */
