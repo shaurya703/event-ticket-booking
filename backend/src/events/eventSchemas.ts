@@ -77,6 +77,16 @@ export const updateEventSchema = createEventSchema.extend({
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
+const SEATS_MESSAGE = "Seats must be a whole number of at least 1.";
+
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: SEATS_MESSAGE })
+    .int(SEATS_MESSAGE)
+    .min(1, SEATS_MESSAGE)
+    .max(MAX_SEATS, `Seats cannot exceed ${MAX_SEATS}.`),
+});
+
 /** Query-string values arrive as text; an empty value means "no filter". */
 const blankToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;

@@ -60,6 +60,13 @@ export class EventService {
     return updated;
   }
 
+  /** Puts `seats` more seats on sale and returns the updated event. */
+  addSeats(id: number, seats: number): EventRecord {
+    this.getById(id);
+    this.events.addSeats(id, seats);
+    return this.getById(id);
+  }
+
   delete(id: number): void {
     this.getById(id);
     this.events.delete(id);

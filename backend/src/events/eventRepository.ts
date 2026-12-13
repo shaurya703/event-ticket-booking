@@ -97,6 +97,13 @@ export class EventRepository {
     return changes === 1;
   }
 
+  /** Adds `count` seats to an event in a single atomic statement. */
+  addSeats(id: number, count: number): void {
+    this.db
+      .prepare("UPDATE events SET seats_available = seats_available + ? WHERE id = ?")
+      .run(count, id);
+  }
+
   delete(id: number): void {
     this.db.prepare("DELETE FROM events WHERE id = ?").run(id);
   }
