@@ -4,9 +4,13 @@ import { createAuthRouter } from "./auth/authRoutes";
 import { AuthService } from "./auth/authService";
 import { createBcryptHasher } from "./auth/passwordHasher";
 import { createJwtTokenService } from "./auth/tokenService";
+import { BookingRepository } from "./bookings/bookingRepository";
+import { createEventBookingRouter } from "./bookings/bookingRoutes";
+import { BookingService } from "./bookings/bookingService";
 import type { Clock } from "./clock";
 import type { AppConfig } from "./config";
 import type { Db } from "./db/database";
+import { createTransactionRunner } from "./db/transaction";
 import { EventRepository } from "./events/eventRepository";
 import { createEventRouter } from "./events/eventRoutes";
 import { EventService } from "./events/eventService";
@@ -34,7 +38,14 @@ export function createApp({ db, clock, config }: AppDependencies): Express {
     clock,
   );
 
-  const eventService = new EventService(new EventRepository(db), clock);
+  const events = new EventRepository(db);
+  const eventService = new EventService(events, clock);
+  const bookingService = new BookingService(
+    new BookingRepository(db),
+    events,
+    createTransactionRunner(db),
+    clock,
+  );
   const requireAuth = authenticate(tokens, users);
 
   const app = express();
@@ -46,7 +57,12 @@ export function createApp({ db, clock, config }: AppDependencies): Express {
   });
 
   app.use("/api/auth", createAuthRouter(authService));
-  app.use("/api/events", requireAuth, createEventRouter(eventService));
+  app.use(
+    "/api/events",
+    requireAuth,
+    createEventRouter(eventService),
+    createEventBookingRouter(bookingService),
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

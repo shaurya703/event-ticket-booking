@@ -82,6 +82,21 @@ export class EventRepository {
       .run({ ...event, now });
   }
 
+  /**
+   * Takes `count` seats from an event, but only if that many are available.
+   * The check and the decrement are a single statement, so it is atomic.
+   * Returns whether the seats were taken.
+   */
+  takeSeats(id: number, count: number): boolean {
+    const { changes } = this.db
+      .prepare(
+        `UPDATE events SET seats_available = seats_available - @count
+          WHERE id = @id AND seats_available >= @count`,
+      )
+      .run({ id, count });
+    return changes === 1;
+  }
+
   delete(id: number): void {
     this.db.prepare("DELETE FROM events WHERE id = ?").run(id);
   }
