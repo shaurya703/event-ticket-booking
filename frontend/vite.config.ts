@@ -18,6 +18,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // Fixed zone and currency so date and price formatting is the same everywhere.
+    env: { TZ: "UTC", VITE_CURRENCY: "INR" },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
